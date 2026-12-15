@@ -91,6 +91,8 @@ a{color:inherit}
 .pic{border-radius:20px;aspect-ratio:1/1;display:grid;place-items:center;cursor:pointer;border:0;width:100%;padding:0}
 .pic{background:#fff;overflow:hidden}
 .pic img{width:100%;height:100%;object-fit:contain;display:block}
+.card.soldout .pic img{opacity:.45;filter:grayscale(.6)}
+.card.soldout .add{background:#ddd;color:#555;cursor:not-allowed}
 .rand{margin:0;font-size:.8rem;font-weight:700;color:var(--ink-soft)}
 .notices{display:flex;gap:16px;justify-content:center;align-items:flex-start;flex-wrap:wrap}
 .notices a{display:block;width:170px;text-align:center;color:var(--ink);font-weight:800;font-size:.85rem;text-decoration:none}
@@ -216,24 +218,19 @@ footer b{font-family:var(--display);font-size:1.4rem;color:var(--lemon)}
     <h2 id="bTitle">Your basket</h2>
     <div id="lines"></div>
     <div class="total"><span>Total</span><span id="total">£0.00</span></div>
-    <p style="margin:0;font-size:.95rem">Delivery is added automatically. You'll enter your name, address and phone number on the secure payment page.</p>
-    <button class="btn" id="pay" type="button">Pay securely</button>
-    <div class="status" id="payStatus" role="status"></div>
-    <details style="margin-top:6px"><summary style="font-weight:800;cursor:pointer">Prefer to order by email instead?</summary>
     <label for="who" style="font-weight:800">Full name</label>
-    <input id="who" class="msg" style="min-height:0;height:44px" type="text" placeholder="First and last name" autocomplete="name">
+    <input id="who" class="msg" style="min-height:0;height:44px" type="text" placeholder="First and last name" autocomplete="name" required>
     <label for="em" style="font-weight:800">Email</label>
-    <input id="em" class="msg" style="min-height:0;height:44px" type="email" placeholder="you@example.com" autocomplete="email">
+    <input id="em" class="msg" style="min-height:0;height:44px" type="email" placeholder="you@example.com" autocomplete="email" required>
     <label for="ph" style="font-weight:800">Contact number</label>
-    <input id="ph" class="msg" style="min-height:0;height:44px" type="tel" placeholder="Mobile or home number" autocomplete="tel">
+    <input id="ph" class="msg" style="min-height:0;height:44px" type="tel" placeholder="Mobile or home number" autocomplete="tel" required>
     <label for="ad" style="font-weight:800">Delivery address</label>
-    <textarea id="ad" class="msg" style="min-height:90px" placeholder="House number and street, town, postcode" autocomplete="street-address"></textarea>
+    <textarea id="ad" class="msg" style="min-height:90px" placeholder="House number and street, town, postcode" autocomplete="street-address" required></textarea>
     <label for="msg" style="font-weight:800">Your order message</label>
     <textarea id="msg" class="msg" readonly></textarea>
-    <p style="margin:0;font-size:.95rem">Press <b>Copy my order</b> and paste it into an email to <b>hello@squishyarcade.co.uk</b>, or press <b>Open email</b>.</p>
+    <p style="margin:0;font-size:.95rem">Fill in your details, press <b>Copy my order</b>, then paste it into an email to <b>hello@squishyarcade.co.uk</b>. Or press <b>Open email</b> and we'll start the email for you.</p>
     <button class="btn" id="copy" type="button">Copy my order</button>
     <a class="btn alt" id="mail" href="mailto:hello@squishyarcade.co.uk" style="text-align:center">Open email</a>
-    </details>
     <div class="status" id="status" role="status"></div>
   </div>
 </div>
@@ -259,7 +256,8 @@ var PRODUCTS=[
   "name": "Sugar Squishy Balloon Dog",
   "kind": "Under £3",
   "price": 2.49,
-  "img": "images/03-sugar-squishy-balloon-dog.jpg"
+  "img": "images/03-sugar-squishy-balloon-dog.jpg",
+  "soldout": true
  },
  {
   "id": 4,
@@ -472,10 +470,11 @@ function renderGrid(){
   var g=document.getElementById('grid');g.innerHTML='';
   PRODUCTS.filter(function(p){return cat==='All'||p.kind===cat}).forEach(function(p){
     var d=document.createElement('article');d.className='card';
-    d.innerHTML='<button class="pic" type="button" aria-label="Squish the '+p.name+'"><img src="'+p.img+'" alt="'+p.name+'" loading="lazy"></button><h3>'+p.name+'</h3><div class="row"><span class="price">'+money(p.price)+'</span><button class="add" type="button">Add to basket</button></div>'+(p.delivery?'<p class="rand">Added automatically at checkout</p>':'<p class="rand">Random colour selection on order</p>');
+    d.innerHTML='<button class="pic" type="button" aria-label="Squish the '+p.name+'"><img src="'+p.img+'" alt="'+p.name+'" loading="lazy"></button><h3>'+p.name+'</h3><div class="row"><span class="price">'+money(p.price)+'</span><button class="add" type="button"'+(p.soldout?' disabled':'')+'>'+(p.soldout?'Out of stock':'Add to basket')+'</button></div>'+(p.soldout?'<p class="rand">Sorry, this one is sold out for now</p>':p.delivery?'<p class="rand">Added automatically at checkout</p>':'<p class="rand">Random colour selection on order</p>');
     var pic=d.querySelector('.pic');
     pic.onclick=function(){var s=pic.firstChild;s.classList.remove('squish');void s.getBoundingClientRect();s.classList.add('squish')};
-    d.querySelector('.add').onclick=function(){cart[p.id]=p.delivery?1:(cart[p.id]||0)+1;update();pic.onclick();notify(p.name);var ab=this;ab.textContent='Added \u2713';ab.classList.add('done');setTimeout(function(){ab.textContent='Add to basket';ab.classList.remove('done')},1500)};
+    if(p.soldout)d.classList.add('soldout');
+    d.querySelector('.add').onclick=function(){if(p.soldout)return;cart[p.id]=p.delivery?1:(cart[p.id]||0)+1;update();pic.onclick();notify(p.name);var ab=this;ab.textContent='Added \u2713';ab.classList.add('done');setTimeout(function(){ab.textContent='Add to basket';ab.classList.remove('done')},1500)};
     g.appendChild(d);
   });
 }
@@ -517,17 +516,6 @@ document.getElementById('copy').onclick=function(){
   try{if(window.ClipboardItem&&navigator.clipboard.write){navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([orderHtml()],{type:'text/html'}),'text/plain':new Blob([m.value],{type:'text/plain'})})]).then(ok,plain)}else plain()}catch(e){plain()}
 };
 
-document.getElementById('pay').onclick=function(){
-  var st=document.getElementById('payStatus'),btn=this;
-  if(!realItems()){st.textContent='Add a squishy first.';return}
-  ensureDelivery();update();
-  var items=[];PRODUCTS.forEach(function(p){if(cart[p.id])items.push({id:p.id,q:cart[p.id]})});
-  btn.disabled=true;st.textContent='Taking you to the secure payment page...';
-  fetch('/.netlify/functions/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({orderNo:orderNo,items:items})})
-   .then(function(r){return r.json().then(function(j){if(!r.ok||!j.url)throw new Error(j.error||'failed');return j})})
-   .then(function(j){used=true;window.location.href=j.url})
-   .catch(function(){btn.disabled=false;st.textContent='Sorry, payment could not start. Please try again, or order by email below.'});
-};
 renderFilters();renderGrid();update();
 </script>
 </body>
