@@ -55,6 +55,7 @@ exports.handler = async (event) => {
   const html =
     '<div style="font-family:Arial,sans-serif;font-size:15px">' +
     '<h2 style="margin:0 0 10px">New order ' + esc(orderNo) + '</h2>' +
+    (s.metadata && s.metadata.bundle ? '<p style="margin:0 0 10px"><b>' + esc(s.metadata.bundle) + '</b></p>' : '') +
     '<table cellspacing="0" style="border-collapse:collapse;min-width:320px">' + rows +
     '<tr><td style="padding:6px"><b>Total</b></td><td style="padding:6px;text-align:right"><b>' + gbp(s.amount_total) + '</b></td></tr></table>' +
     '<h3 style="margin:18px 0 6px">Customer</h3>' +
