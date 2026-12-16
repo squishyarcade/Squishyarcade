@@ -181,6 +181,8 @@ exports.handler = async (event) => {
   p.append('shipping_address_collection[allowed_countries][0]', 'GB');
   p.append('phone_number_collection[enabled]', 'true');
   p.append('metadata[order_number]', orderNo);
+  const bundle = /^Bundle [1-3] \(/.test(data.bundle || '') ? String(data.bundle).slice(0, 60) : '';
+  if (bundle) p.append('metadata[bundle]', bundle);
   const summary = [];
   Object.keys(qty).forEach((id, i) => {
     const c = CATALOG[id];
