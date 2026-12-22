@@ -145,6 +145,46 @@ const CATALOG = {
   "pence": 199,
   "img": "images/thumb/30-sugar-squishy-mystery-box.jpg"
  },
+ "31": {
+  "name": "Scrunchems The Big Chilli",
+  "pence": 1099,
+  "img": "images/thumb/31-scrunchems-the-big-chilli.jpg"
+ },
+ "32": {
+  "name": "7cm Maltose Cat",
+  "pence": 299,
+  "img": "images/thumb/32-7cm-maltose-cat.jpg"
+ },
+ "33": {
+  "name": "Jumbo Squishy Capybara",
+  "pence": 899,
+  "img": "images/thumb/33-jumbo-squishy-capybara.jpg"
+ },
+ "34": {
+  "name": "Glitter Flame Sugar Filled",
+  "pence": 299,
+  "img": "images/thumb/34-glitter-flame-sugar-filled.jpg"
+ },
+ "35": {
+  "name": "Squishy Double Colour Ball",
+  "pence": 299,
+  "img": "images/thumb/35-squishy-double-colour-ball.jpg"
+ },
+ "36": {
+  "name": "Scrunchems Two-Tone Glitter Keychain Squish Ball",
+  "pence": 449,
+  "img": "images/thumb/36-scrunchems-two-tone-glitter-keychain-squish-ball.jpg"
+ },
+ "37": {
+  "name": "Glitter Gorilla Sugar Filled Squishy",
+  "pence": 299,
+  "img": "images/thumb/37-glitter-gorilla-sugar-filled-squishy.jpg"
+ },
+ "38": {
+  "name": "Wizz Toys Heart Maltose Squishy Heart Tray 4cm",
+  "pence": 299,
+  "img": "images/thumb/38-wizz-toys-heart-maltose-squishy-heart-tray-4cm.jpg"
+ },
  "29": {
   "name": "UK Standard Delivery",
   "pence": 499,
@@ -152,6 +192,7 @@ const CATALOG = {
  }
 };
 const DELIVERY_ID = '29';
+const SOLD_OUT = []; // add product ids here to refuse them at checkout
 
 exports.handler = async (event) => {
   const headers = { 'Content-Type': 'application/json' };
@@ -166,20 +207,36 @@ exports.handler = async (event) => {
   const qty = {};
   for (const it of Array.isArray(data.items) ? data.items : []) {
     const id = String(it.id), q = Math.floor(Number(it.q));
-    if (CATALOG[id] && id !== DELIVERY_ID && q >= 1 && q <= 20) qty[id] = (qty[id] || 0) + q;
+    if (CATALOG[id] && id !== DELIVERY_ID && !SOLD_OUT.includes(id) && q >= 1 && q <= 20) qty[id] = (qty[id] || 0) + q;
   }
   if (!Object.keys(qty).length) return { statusCode: 400, headers, body: JSON.stringify({ error: 'Basket is empty' }) };
-  qty[DELIVERY_ID] = 1; // delivery is always included
+  // Bundles: items (not delivery) must fall inside the bundle's range
+  const BUNDLES = { 1: [2000, 3000], 2: [4000, 5000], 3: [7000, 8000] };
+  const bundle = Number(data.bundle) || 0;
+  if (bundle) {
+    const range = BUNDLES[bundle];
+    if (!range) return { statusCode: 400, headers, body: JSON.stringify({ error: 'Unknown bundle' }) };
+    const sum = Object.keys(qty).reduce((t, id) => t + CATALOG[id].pence * qty[id], 0);
+    if (sum < range[0] || sum > range[1]) return { statusCode: 400, headers, body: JSON.stringify({ error: 'Basket is outside the bundle range' }) };
+  }
+  const collect = data.fulfil === 'collect'; // click and collect from Hartlepool: no delivery charge
+  if (!collect) qty[DELIVERY_ID] = 1;
 
   const site = process.env.URL || ('https://' + (event.headers['x-forwarded-host'] || event.headers.host));
   const p = new URLSearchParams();
   p.append('mode', 'payment');
-  p.append('success_url', site + '/success.html?order=' + orderNo);
+  p.append('success_url', site + '/success.html?order=' + orderNo + (collect ? '&collect=1' : ''));
   p.append('cancel_url', site + '/#shop');
   p.append('client_reference_id', orderNo);
-  p.append('shipping_address_collection[allowed_countries][0]', 'GB');
+  if (collect) {
+    p.append('custom_text[submit][message]', 'Click and collect from Hartlepool. One of the team will be in touch to arrange collection.');
+  } else {
+    p.append('shipping_address_collection[allowed_countries][0]', 'GB');
+  }
+  p.append('metadata[fulfilment]', collect ? 'Click and collect Hartlepool' : 'UK delivery');
   p.append('phone_number_collection[enabled]', 'true');
   p.append('metadata[order_number]', orderNo);
+  if (bundle) p.append('metadata[bundle]', 'Bundle ' + bundle);
   const summary = [];
   Object.keys(qty).forEach((id, i) => {
     const c = CATALOG[id];
@@ -192,6 +249,8 @@ exports.handler = async (event) => {
   });
   p.append('payment_intent_data[description]', 'Squishy Arcade order ' + orderNo);
   p.append('payment_intent_data[metadata][order_number]', orderNo);
+  p.append('payment_intent_data[metadata][fulfilment]', collect ? 'Click and collect Hartlepool' : 'UK delivery');
+  if (bundle) p.append('payment_intent_data[metadata][bundle]', 'Bundle ' + bundle);
   p.append('payment_intent_data[metadata][items]', summary.join(', ').slice(0, 500));
 
   const res = await fetch('https://api.stripe.com/v1/checkout/sessions', {

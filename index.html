@@ -116,6 +116,35 @@ a{color:inherit}
 @keyframes bump{40%{transform:scale(1.2);background:var(--pink);color:#fff}}
 @keyframes bob{50%{transform:translateY(-10px)}}
 </style>
+<style>
+.bundles{background:#fff}
+.bundles .wrap{padding-top:34px;padding-bottom:34px}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin-top:14px}
+.bcard{border:3px solid var(--ink);border-radius:24px;box-shadow:0 6px 0 var(--ink);padding:18px;background:var(--lemon);display:flex;flex-direction:column;gap:8px}
+.bcard:nth-child(2){background:#bff4fb}.bcard:nth-child(3){background:#ffd1e6}
+.bcard h3{margin:0}.bcard .bprice{font-family:var(--display);font-weight:600;font-size:1.5rem}
+.bcard.on{outline:5px solid var(--pink)}
+.bcard button{font:inherit;font-weight:800;border:3px solid var(--ink);background:var(--pink);color:#fff;border-radius:999px;padding:8px 14px;cursor:pointer}
+.bcard.on button{background:var(--ink)}
+.bbar{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--ink);color:#fff;padding:10px 14px;display:none;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center}
+body.inbundle .bbar{display:flex}
+body.inbundle .toast{bottom:110px}
+.bbar .bt{flex:1 1 260px;min-width:220px}
+.bbar b{color:var(--lemon)}
+.bmeter{height:12px;border-radius:99px;background:#444;overflow:hidden;margin:6px 0}
+.bmeter i{display:block;height:100%;width:0;background:var(--pink);transition:width .3s}
+.bbar button{font:inherit;font-weight:800;border:0;border-radius:999px;padding:8px 14px;cursor:pointer;background:var(--lemon);color:var(--ink)}
+.bbar button.ghost{background:transparent;color:#fff;border:2px solid #fff}
+#clearB{font:inherit;background:none;border:0;text-decoration:underline;cursor:pointer;color:inherit;padding:0;margin:4px 0}
+</style>
+<section class="bundles" id="bundles">
+  <div class="wrap">
+    <h2>Bundles</h2>
+    <p class="lead">Pick a bundle, then choose your own squishies. We'll tell you when you reach the limit. Prices are the normal item prices, and delivery isn't counted.</p>
+    <div class="bgrid" id="bgrid"></div>
+  </div>
+</section>
+
 <section class="band yel" id="shop">
   <div class="wrap">
     <h2>Shop the arcade</h2>
@@ -217,20 +246,31 @@ footer b{font-family:var(--display);font-size:1.4rem;color:var(--lemon)}
     <button class="close" id="closeBasket" type="button">Close</button>
     <h2 id="bTitle">Your basket</h2>
     <div id="lines"></div>
+    <button type="button" id="clearB">Empty basket</button>
     <div class="total"><span>Total</span><span id="total">£0.00</span></div>
+    <fieldset id="fulfil" style="border:3px solid var(--ink);border-radius:16px;padding:10px 12px;margin:0">
+      <legend style="font-weight:800;padding:0 6px">How would you like to get your order?</legend>
+      <label style="display:block;margin:4px 0"><input type="radio" name="fl" value="delivery" checked> UK standard delivery (£4.99)</label>
+      <label style="display:block;margin:4px 0"><input type="radio" name="fl" value="collect"> Click and collect from Hartlepool (free)</label>
+    </fieldset>
+    <p id="payNote" style="margin:0;font-size:.95rem">Delivery is added automatically. You'll enter your name, address and phone number on the secure checkout page.</p>
+    <button class="btn" id="pay" type="button">Checkout securely</button>
+    <div class="status" id="payStatus" role="status"></div>
+    <details style="margin-top:6px"><summary style="font-weight:800;cursor:pointer">Prefer to order by email instead?</summary>
     <label for="who" style="font-weight:800">Full name</label>
-    <input id="who" class="msg" style="min-height:0;height:44px" type="text" placeholder="First and last name" autocomplete="name" required>
+    <input id="who" class="msg" style="min-height:0;height:44px" type="text" placeholder="First and last name" autocomplete="name">
     <label for="em" style="font-weight:800">Email</label>
-    <input id="em" class="msg" style="min-height:0;height:44px" type="email" placeholder="you@example.com" autocomplete="email" required>
+    <input id="em" class="msg" style="min-height:0;height:44px" type="email" placeholder="you@example.com" autocomplete="email">
     <label for="ph" style="font-weight:800">Contact number</label>
-    <input id="ph" class="msg" style="min-height:0;height:44px" type="tel" placeholder="Mobile or home number" autocomplete="tel" required>
+    <input id="ph" class="msg" style="min-height:0;height:44px" type="tel" placeholder="Mobile or home number" autocomplete="tel">
     <label for="ad" style="font-weight:800">Delivery address</label>
-    <textarea id="ad" class="msg" style="min-height:90px" placeholder="House number and street, town, postcode" autocomplete="street-address" required></textarea>
+    <textarea id="ad" class="msg" style="min-height:90px" placeholder="House number and street, town, postcode" autocomplete="street-address"></textarea>
     <label for="msg" style="font-weight:800">Your order message</label>
     <textarea id="msg" class="msg" readonly></textarea>
-    <p style="margin:0;font-size:.95rem">Fill in your details, press <b>Copy my order</b>, then paste it into an email to <b>hello@squishyarcade.co.uk</b>. Or press <b>Open email</b> and we'll start the email for you.</p>
+    <p style="margin:0;font-size:.95rem">Press <b>Copy my order</b> and paste it into an email to <b>hello@squishyarcade.co.uk</b>, or press <b>Open email</b>.</p>
     <button class="btn" id="copy" type="button">Copy my order</button>
     <a class="btn alt" id="mail" href="mailto:hello@squishyarcade.co.uk" style="text-align:center">Open email</a>
+    </details>
     <div class="status" id="status" role="status"></div>
   </div>
 </div>
@@ -256,8 +296,7 @@ var PRODUCTS=[
   "name": "Sugar Squishy Balloon Dog",
   "kind": "Under £3",
   "price": 2.49,
-  "img": "images/03-sugar-squishy-balloon-dog.jpg",
-  "soldout": true
+  "img": "images/03-sugar-squishy-balloon-dog.jpg"
  },
  {
   "id": 4,
@@ -442,6 +481,62 @@ var PRODUCTS=[
   "img": "images/30-sugar-squishy-mystery-box.jpg"
  },
  {
+  "id": 31,
+  "name": "Scrunchems The Big Chilli",
+  "kind": "Over £6",
+  "price": 10.99,
+  "img": "images/31-scrunchems-the-big-chilli.jpg"
+ },
+ {
+  "id": 32,
+  "name": "7cm Maltose Cat",
+  "kind": "Under £3",
+  "price": 2.99,
+  "img": "images/32-7cm-maltose-cat.jpg"
+ },
+ {
+  "id": 33,
+  "name": "Jumbo Squishy Capybara",
+  "kind": "Over £6",
+  "price": 8.99,
+  "img": "images/33-jumbo-squishy-capybara.jpg"
+ },
+ {
+  "id": 34,
+  "name": "Glitter Flame Sugar Filled",
+  "kind": "Under £3",
+  "price": 2.99,
+  "img": "images/34-glitter-flame-sugar-filled.jpg"
+ },
+ {
+  "id": 35,
+  "name": "Squishy Double Colour Ball",
+  "kind": "Under £3",
+  "price": 2.99,
+  "img": "images/35-squishy-double-colour-ball.jpg"
+ },
+ {
+  "id": 36,
+  "name": "Scrunchems Two-Tone Glitter Keychain Squish Ball",
+  "kind": "£3 to £6",
+  "price": 4.49,
+  "img": "images/36-scrunchems-two-tone-glitter-keychain-squish-ball.jpg"
+ },
+ {
+  "id": 37,
+  "name": "Glitter Gorilla Sugar Filled Squishy",
+  "kind": "Under £3",
+  "price": 2.99,
+  "img": "images/37-glitter-gorilla-sugar-filled-squishy.jpg"
+ },
+ {
+  "id": 38,
+  "name": "Wizz Toys Heart Maltose Squishy Heart Tray 4cm",
+  "kind": "Under £3",
+  "price": 2.99,
+  "img": "images/38-wizz-toys-heart-maltose-squishy-heart-tray-4cm.jpg"
+ },
+ {
   "id": 29,
   "name": "UK Standard Delivery",
   "kind": "Delivery",
@@ -452,12 +547,54 @@ var PRODUCTS=[
 ];
 var DELIVERY_ID=29,SITE='https://squishyarcade.co.uk/',lastRows=[],lastTotal=0;
 function esc(x){return String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>')}
-function orderHtml(){var h='<div style="font-family:Arial,sans-serif"><p>Hi Squishy Arcade! I would like to order.</p><p><b>Order number: '+orderNo+'</b></p><table cellpadding="6" cellspacing="0" style="border-collapse:collapse">';lastRows.forEach(function(r){h+='<tr><td style="border-bottom:1px solid #ddd"><img src="'+SITE+r.p.img.replace('images/','images/thumb/')+'" width="90" height="90" alt="'+esc(r.p.name)+'"></td><td style="border-bottom:1px solid #ddd"><b>'+r.q+' x '+esc(r.p.name)+'</b><br>'+money(r.q*r.p.price)+'</td></tr>'});h+='</table><p><b>Total: '+money(lastTotal)+'</b></p><p>Name: '+esc(g('who'))+'<br>Email: '+esc(g('em'))+'<br>Phone: '+esc(g('ph'))+'<br>Address: '+esc(g('ad'))+'</p></div>';return h}
+function orderHtml(){var h='<div style="font-family:Arial,sans-serif"><p>Hi Squishy Arcade! I would like to order.</p><p><b>Order number: '+orderNo+'</b>'+(bundleLine()?'<br>'+bundleLine():'')+'<br>'+(fulfil==='collect'?'Click and collect from Hartlepool':'UK standard delivery')+'</p><table cellpadding="6" cellspacing="0" style="border-collapse:collapse">';lastRows.forEach(function(r){h+='<tr><td style="border-bottom:1px solid #ddd"><img src="'+SITE+r.p.img.replace('images/','images/thumb/')+'" width="90" height="90" alt="'+esc(r.p.name)+'"></td><td style="border-bottom:1px solid #ddd"><b>'+r.q+' x '+esc(r.p.name)+'</b><br>'+money(r.q*r.p.price)+'</td></tr>'});h+='</table><p><b>Total: '+money(lastTotal)+'</b></p><p>Name: '+esc(g('who'))+'<br>Email: '+esc(g('em'))+'<br>Phone: '+esc(g('ph'))+'<br>Address: '+esc(g('ad'))+'</p></div>';return h}
 function newOrderNo(){var c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',s='SA-',a=new Uint32Array(6);try{crypto.getRandomValues(a)}catch(e){for(var i=0;i<6;i++)a[i]=Math.floor(Math.random()*4294967296)}for(var j=0;j<6;j++)s+=c.charAt(a[j]%c.length);return s}
 var orderNo=newOrderNo(),used=false;
 function realItems(){var n=0;PRODUCTS.forEach(function(p){if(!p.delivery&&cart[p.id])n+=cart[p.id]});return n}
-function ensureDelivery(){if(realItems()&&!cart[DELIVERY_ID])cart[DELIVERY_ID]=1}
+function ensureDelivery(){if(fulfil==='delivery'&&realItems()&&!cart[DELIVERY_ID])cart[DELIVERY_ID]=1}
 var cart={},cat='All',tt;
+var fulfil='delivery';
+var BUNDLES=[{n:1,min:20,max:30},{n:2,min:40,max:50},{n:3,min:70,max:80}],bundle=0,KEY='sa_basket_v1';
+function bInfo(){return bundle?BUNDLES[bundle-1]:null}
+function itemsTotal(){var t=0;PRODUCTS.forEach(function(p){if(!p.delivery&&cart[p.id])t+=cart[p.id]*p.price});return Math.round(t*100)/100}
+function minPrice(){var m=99;PRODUCTS.forEach(function(p){if(!p.delivery&&!p.soldout&&p.price<m)m=p.price});return m}
+function bundleMsg(t){var e=document.getElementById('bmsg');if(e)e.textContent=t}
+function canAdd(p){var b=bInfo();if(!b||p.delivery)return true;var t=itemsTotal();if(t+p.price>b.max+0.001){bundleMsg('That would go over the Bundle '+b.n+' limit of '+money(b.max)+'. You have '+money(b.max-t)+' left.');return false}return true}
+function bundleLine(){var b=bInfo();return b?('Bundle '+b.n+' ('+money(b.min)+' to '+money(b.max)+' of items)'):''}
+function bundleOk(st){var b=bInfo();if(!b)return true;var t=itemsTotal();if(t<b.min-0.001){st.textContent='Bundle '+b.n+' needs at least '+money(b.min)+' of items. Add '+money(b.min-t)+' more, or cancel the bundle.';return false}return true}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({cart:cart,bundle:bundle,fulfil:fulfil}))}catch(e){}}
+function load(){try{var d=JSON.parse(localStorage.getItem(KEY)||'null');if(!d)return;var ok={};PRODUCTS.forEach(function(p){var q=Math.floor(Number(d.cart&&d.cart[p.id]));if(q>=1&&q<=20&&!p.soldout)ok[p.id]=p.delivery?1:q});cart=ok;if(d.bundle>=1&&d.bundle<=3)bundle=d.bundle;if(d.fulfil==='collect'){fulfil='collect';delete cart[DELIVERY_ID]}}catch(e){}}
+function setFulfil(v){fulfil=v;if(v==='collect')delete cart[DELIVERY_ID];else ensureDelivery();update()}
+function fulfilUI(){
+  var r=document.querySelectorAll('input[name=fl]');r.forEach(function(x){x.checked=(x.value===fulfil)});
+  var n=document.getElementById('payNote');if(!n)return;
+  n.textContent=fulfil==='collect'?'Click and collect from Hartlepool is free. One of the team will be in touch to arrange collection. You\u2019ll enter your name, email and phone number on the secure checkout page.':'Delivery is added automatically. You\u2019ll enter your name, address and phone number on the secure checkout page.';
+}
+function bundleUI(){
+  var b=bInfo(),bar=document.getElementById('bbar');
+  document.body.classList.toggle('inbundle',!!b);
+  document.querySelectorAll('.bcard').forEach(function(c){c.classList.toggle('on',+c.getAttribute('data-n')===bundle)});
+  if(!b){if(bar)bar.innerHTML='';return}
+  var t=itemsTotal(),reached=t>=b.max*0.975-0.0001||(b.max-t)<minPrice()-0.0001&&t>=b.min,pct=Math.min(100,Math.round(t/b.max*100)),msg;
+  if(reached)msg='You’ve reached the Bundle '+b.n+' limit! Open your basket to check out.';
+  else if(t>=b.min)msg='Bundle '+b.n+' is ready to order. You can add up to '+money(b.max-t)+' more.';
+  else msg='Add '+money(b.min-t)+' more to complete Bundle '+b.n+' (minimum '+money(b.min)+').';
+  if(!bar){bar=document.createElement('div');bar.id='bbar';bar.className='bbar';document.body.appendChild(bar)}
+  var prev=document.getElementById('bmsg'),keep=prev&&prev.getAttribute('data-hold')?prev.textContent:'';
+  bar.innerHTML='<div class="bt"><b>Bundle '+b.n+'</b> · '+money(t)+' of '+money(b.max)+' limit<div class="bmeter"><i style="width:'+pct+'%"></i></div><div id="bmsg" role="status">'+msg+'</div></div><button type="button" id="bview">View basket</button><button type="button" class="ghost" id="bcancel">Cancel bundle</button>';
+  document.getElementById('bview').onclick=function(){setDrawer(true)};
+  document.getElementById('bcancel').onclick=function(){bundle=0;update()};
+}
+function renderBundles(){
+  var el=document.getElementById('bgrid');el.innerHTML='';
+  BUNDLES.forEach(function(b){var d=document.createElement('div');d.className='bcard';d.setAttribute('data-n',b.n);
+    d.innerHTML='<h3>Bundle '+b.n+'</h3><div class="bprice">'+money(b.min)+' – '+money(b.max)+'</div><p style="margin:0">Pick your own squishies worth '+money(b.min)+' to '+money(b.max)+'.</p><button type="button">Start Bundle '+b.n+'</button>';
+    d.querySelector('button').onclick=function(){
+      if(itemsTotal()>b.max+0.001){alert('Your basket is already over '+money(b.max)+'. Remove some items, or choose a bigger bundle.');return}
+      bundle=b.n;update();document.getElementById('shop').scrollIntoView({behavior:'smooth'})};
+    el.appendChild(d)});
+}
+
 function g(i){return document.getElementById(i).value.trim()}
 function notify(name){var t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.className='toast';t.setAttribute('role','status');document.body.appendChild(t)}t.innerHTML='<span>✓ '+name+' added to your basket</span><button type="button" id="viewB">View basket</button>';t.classList.add('show');document.getElementById('viewB').onclick=function(){t.classList.remove('show');setDrawer(true)};clearTimeout(tt);tt=setTimeout(function(){t.classList.remove('show')},3500);var bb=document.getElementById('openBasket');bb.classList.remove('bump');void bb.offsetWidth;bb.classList.add('bump')}
 function money(n){return '£'+n.toFixed(2)}
@@ -474,7 +611,7 @@ function renderGrid(){
     var pic=d.querySelector('.pic');
     pic.onclick=function(){var s=pic.firstChild;s.classList.remove('squish');void s.getBoundingClientRect();s.classList.add('squish')};
     if(p.soldout)d.classList.add('soldout');
-    d.querySelector('.add').onclick=function(){if(p.soldout)return;cart[p.id]=p.delivery?1:(cart[p.id]||0)+1;update();pic.onclick();notify(p.name);var ab=this;ab.textContent='Added \u2713';ab.classList.add('done');setTimeout(function(){ab.textContent='Add to basket';ab.classList.remove('done')},1500)};
+    d.querySelector('.add').onclick=function(){if(p.soldout)return;if(!canAdd(p))return;if(p.delivery)fulfil='delivery';cart[p.id]=p.delivery?1:(cart[p.id]||0)+1;update();pic.onclick();notify(p.name);var ab=this;ab.textContent='Added \u2713';ab.classList.add('done');setTimeout(function(){ab.textContent='Add to basket';ab.classList.remove('done')},1500)};
     g.appendChild(d);
   });
 }
@@ -488,15 +625,15 @@ function update(){
     l.innerHTML='<img class="sw" src="'+p.img+'" alt="" style="object-fit:cover;border:3px solid #171717"><span class="nm">'+p.name+'</span>'+(p.delivery?'<span class="qty"><span>'+money(p.price)+'</span></span>':'<span class="qty"><button type="button" aria-label="Fewer '+p.name+'">-</button><span>'+q+'</span><button type="button" aria-label="More '+p.name+'">+</button></span>');
     if(!p.delivery){var bs=l.querySelectorAll('button');
     bs[0].onclick=function(){cart[p.id]--;if(!cart[p.id])delete cart[p.id];update()};
-    bs[1].onclick=function(){cart[p.id]++;update()};}
+    bs[1].onclick=function(){if(!canAdd(p))return;cart[p.id]++;update()};}
     lines.appendChild(l);
   });
   if(!n)lines.innerHTML='<p>Your basket is empty. Add a squishy to start.</p>';
-  lastRows=rows;lastTotal=t;
+  lastRows=rows;lastTotal=t;bundleUI();fulfilUI();save();
   document.getElementById('count').textContent=n;
   document.getElementById('total').textContent=money(t);
   var who=document.getElementById('who').value.trim();
-  document.getElementById('msg').value=n?('Hi Squishy Arcade! I would like to order.\nOrder number: '+orderNo+'\n\n'+text.join('\n')+'\nTotal: '+money(t)+'\n\nName: '+who+'\nEmail: '+g('em')+'\nPhone: '+g('ph')+'\nAddress: '+g('ad')):'';
+  document.getElementById('msg').value=n?('Hi Squishy Arcade! I would like to order.\nOrder number: '+orderNo+(bundleLine()?'\n'+bundleLine():'')+'\nGetting your order: '+(fulfil==='collect'?'Click and collect from Hartlepool (the team will be in touch to arrange collection)':'UK standard delivery')+'\n\n'+text.join('\n')+'\nTotal: '+money(t)+'\n\nName: '+who+'\nEmail: '+g('em')+'\nPhone: '+g('ph')+'\nAddress: '+g('ad')):'';
 }
 function setDrawer(o){if(o){if(used){orderNo=newOrderNo();used=false}ensureDelivery();update()}var d=document.getElementById('drawer');d.classList.toggle('open',o);if(o)document.getElementById('closeBasket').focus()}
 document.getElementById('openBasket').onclick=function(){setDrawer(true)};
@@ -504,11 +641,12 @@ document.getElementById('closeBasket').onclick=function(){setDrawer(false)};
 document.getElementById('drawer').onclick=function(e){if(e.target.id==='drawer')setDrawer(false)};
 document.addEventListener('keydown',function(e){if(e.key==='Escape')setDrawer(false)});
 ['who','em','ph','ad'].forEach(function(i){document.getElementById(i).oninput=update});
-document.getElementById('mail').onclick=function(e){var s=document.getElementById('status');if(!document.getElementById('msg').value){e.preventDefault();s.textContent='Add a squishy first.';return}if(!g('who')||!g('em')||!g('ph')||!g('ad')){e.preventDefault();s.textContent='Please fill in your name, email, number and address first.';return}ensureDelivery();update();var on=orderNo;this.href='mailto:hello@squishyarcade.co.uk?subject='+encodeURIComponent('Squishy Arcade order '+on+' from '+g('who'))+'&body='+encodeURIComponent(document.getElementById('msg').value);used=true};
+document.getElementById('mail').onclick=function(e){var s=document.getElementById('status');if(!bundleOk(s)){e.preventDefault();return}if(!document.getElementById('msg').value){e.preventDefault();s.textContent='Add a squishy first.';return}if(!g('who')||!g('em')||!g('ph')||(fulfil==='delivery'&&!g('ad'))){e.preventDefault();s.textContent='Please fill in your name, email, number and address first.';return}ensureDelivery();update();var on=orderNo;this.href='mailto:hello@squishyarcade.co.uk?subject='+encodeURIComponent('Squishy Arcade order '+on+' from '+g('who'))+'&body='+encodeURIComponent(document.getElementById('msg').value);used=true};
 document.getElementById('copy').onclick=function(){
   var m=document.getElementById('msg'),s=document.getElementById('status');
   if(!m.value){s.textContent='Add a squishy first.';return}
-  if(!g('who')||!g('em')||!g('ph')||!g('ad')){s.textContent='Please fill in your name, email, number and address first.';return}
+  if(!bundleOk(s))return;
+  if(!g('who')||!g('em')||!g('ph')||(fulfil==='delivery'&&!g('ad'))){s.textContent='Please fill in your name, email, number and address first.';return}
   ensureDelivery();update();var on=orderNo;m.select();
   var ok=function(){used=true;s.textContent='Copied! Your order number is '+on+'. Now paste it into an email to hello@squishyarcade.co.uk and send it. Product pictures are included.'};
   var no=function(){s.textContent='Press and hold the message to copy it.'};
@@ -516,7 +654,21 @@ document.getElementById('copy').onclick=function(){
   try{if(window.ClipboardItem&&navigator.clipboard.write){navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([orderHtml()],{type:'text/html'}),'text/plain':new Blob([m.value],{type:'text/plain'})})]).then(ok,plain)}else plain()}catch(e){plain()}
 };
 
-renderFilters();renderGrid();update();
+document.getElementById('pay').onclick=function(){
+  var st=document.getElementById('payStatus'),btn=this;
+  if(!realItems()){st.textContent='Add a squishy first.';return}
+  if(!bundleOk(st))return;
+  ensureDelivery();update();
+  var items=[];PRODUCTS.forEach(function(p){if(cart[p.id])items.push({id:p.id,q:cart[p.id]})});
+  btn.disabled=true;st.textContent='Taking you to secure checkout...';
+  fetch('/.netlify/functions/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({orderNo:orderNo,items:items,bundle:bundle,fulfil:fulfil})})
+   .then(function(r){return r.json().then(function(j){if(!r.ok||!j.url)throw new Error(j.error||'failed');return j})})
+   .then(function(j){used=true;window.location.href=j.url})
+   .catch(function(){btn.disabled=false;st.textContent='Sorry, payment could not start. Please try again, or order by email below.'});
+};
+document.querySelectorAll('input[name=fl]').forEach(function(x){x.onchange=function(){if(x.checked)setFulfil(x.value)}});
+document.getElementById('clearB').onclick=function(){cart={};bundle=0;update()};
+load();renderBundles();renderFilters();renderGrid();update();
 </script>
 </body>
 </html>
