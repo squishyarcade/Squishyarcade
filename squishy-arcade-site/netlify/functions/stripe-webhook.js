@@ -56,11 +56,12 @@ exports.handler = async (event) => {
     '<div style="font-family:Arial,sans-serif;font-size:15px">' +
     '<h2 style="margin:0 0 10px">New order ' + esc(orderNo) + '</h2>' +
     (s.metadata && s.metadata.bundle ? '<p style="margin:0 0 10px"><b>' + esc(s.metadata.bundle) + '</b></p>' : '') +
+    (s.metadata && s.metadata.fulfilment ? '<p style="margin:0 0 10px"><b>' + esc(s.metadata.fulfilment) + '</b></p>' : '') +
     '<table cellspacing="0" style="border-collapse:collapse;min-width:320px">' + rows +
     '<tr><td style="padding:6px"><b>Total</b></td><td style="padding:6px;text-align:right"><b>' + gbp(s.amount_total) + '</b></td></tr></table>' +
     '<h3 style="margin:18px 0 6px">Customer</h3>' +
     '<p style="margin:0">' + esc(c.name) + '<br>' + esc(c.email) + (c.phone ? '<br>' + esc(c.phone) : '') + '</p>' +
-    '<h3 style="margin:18px 0 6px">Ship to</h3>' +
+    '<h3 style="margin:18px 0 6px">' + (s.metadata && /collect/i.test(s.metadata.fulfilment || '') ? 'Customer address' : 'Ship to') + '</h3>' +
     '<p style="margin:0">' + esc(ship.name || c.name) + '<br>' + addressLines(ship.address || c.address) + '</p>' +
     '<p style="color:#777;font-size:13px;margin-top:18px">Stripe session: ' + esc(s.id) + '</p></div>';
 
@@ -71,7 +72,7 @@ exports.handler = async (event) => {
       from: process.env.ORDER_NOTIFY_FROM || 'Squishy Arcade Orders <onboarding@resend.dev>',
       to: (process.env.ORDER_NOTIFY_TO || '').split(',').map((x) => x.trim()).filter(Boolean),
       reply_to: c.email || undefined,
-      subject: 'New order ' + orderNo + ' (' + gbp(s.amount_total) + ')',
+      subject: 'New order ' + orderNo + ' (' + gbp(s.amount_total) + ')' + (s.metadata && /collect/i.test(s.metadata.fulfilment || '') ? ' - Click and collect' : ''),
       html,
     }),
   });
