@@ -554,16 +554,16 @@ function realItems(){var n=0;PRODUCTS.forEach(function(p){if(!p.delivery&&cart[p
 function ensureDelivery(){if(fulfil==='delivery'&&realItems()&&!cart[DELIVERY_ID])cart[DELIVERY_ID]=1}
 var cart={},cat='All',tt;
 var fulfil='delivery';
-var BUNDLES=[{n:1,min:20,max:30},{n:2,min:40,max:50},{n:3,min:70,max:80}],bundle=0,KEY='sa_basket_v1';
-function bInfo(){return bundle?BUNDLES[bundle-1]:null}
+var BUNDLES=[{n:4,name:'Mini Bundle',min:10,max:15},{n:1,name:'Bundle 1',min:20,max:30},{n:2,name:'Bundle 2',min:40,max:50},{n:3,name:'Bundle 3',min:70,max:80}],bundle=0,KEY='sa_basket_v1';
+function bInfo(){var r=null;BUNDLES.forEach(function(x){if(x.n===bundle)r=x});return r}
 function itemsTotal(){var t=0;PRODUCTS.forEach(function(p){if(!p.delivery&&cart[p.id])t+=cart[p.id]*p.price});return Math.round(t*100)/100}
 function minPrice(){var m=99;PRODUCTS.forEach(function(p){if(!p.delivery&&!p.soldout&&p.price<m)m=p.price});return m}
 function bundleMsg(t){var e=document.getElementById('bmsg');if(e)e.textContent=t}
-function canAdd(p){var b=bInfo();if(!b||p.delivery)return true;var t=itemsTotal();if(t+p.price>b.max+0.001){bundleMsg('That would go over the Bundle '+b.n+' limit of '+money(b.max)+'. You have '+money(b.max-t)+' left.');return false}return true}
-function bundleLine(){var b=bInfo();return b?('Bundle '+b.n+' ('+money(b.min)+' to '+money(b.max)+' of items)'):''}
-function bundleOk(st){var b=bInfo();if(!b)return true;var t=itemsTotal();if(t<b.min-0.001){st.textContent='Bundle '+b.n+' needs at least '+money(b.min)+' of items. Add '+money(b.min-t)+' more, or cancel the bundle.';return false}return true}
+function canAdd(p){var b=bInfo();if(!b||p.delivery)return true;var t=itemsTotal();if(t+p.price>b.max+0.001){bundleMsg('That would go over the '+b.name+' limit of '+money(b.max)+'. You have '+money(b.max-t)+' left.');return false}return true}
+function bundleLine(){var b=bInfo();return b?(''+b.name+' ('+money(b.min)+' to '+money(b.max)+' of items)'):''}
+function bundleOk(st){var b=bInfo();if(!b)return true;var t=itemsTotal();if(t<b.min-0.001){st.textContent=''+b.name+' needs at least '+money(b.min)+' of items. Add '+money(b.min-t)+' more, or cancel the bundle.';return false}return true}
 function save(){try{localStorage.setItem(KEY,JSON.stringify({cart:cart,bundle:bundle,fulfil:fulfil}))}catch(e){}}
-function load(){try{var d=JSON.parse(localStorage.getItem(KEY)||'null');if(!d)return;var ok={};PRODUCTS.forEach(function(p){var q=Math.floor(Number(d.cart&&d.cart[p.id]));if(q>=1&&q<=20&&!p.soldout)ok[p.id]=p.delivery?1:q});cart=ok;if(d.bundle>=1&&d.bundle<=3)bundle=d.bundle;if(d.fulfil==='collect'){fulfil='collect';delete cart[DELIVERY_ID]}}catch(e){}}
+function load(){try{var d=JSON.parse(localStorage.getItem(KEY)||'null');if(!d)return;var ok={};PRODUCTS.forEach(function(p){var q=Math.floor(Number(d.cart&&d.cart[p.id]));if(q>=1&&q<=20&&!p.soldout)ok[p.id]=p.delivery?1:q});cart=ok;if(d.bundle>=1&&d.bundle<=4)bundle=d.bundle;if(d.fulfil==='collect'){fulfil='collect';delete cart[DELIVERY_ID]}}catch(e){}}
 function setFulfil(v){fulfil=v;if(v==='collect')delete cart[DELIVERY_ID];else ensureDelivery();update()}
 function fulfilUI(){
   var r=document.querySelectorAll('input[name=fl]');r.forEach(function(x){x.checked=(x.value===fulfil)});
@@ -576,19 +576,19 @@ function bundleUI(){
   document.querySelectorAll('.bcard').forEach(function(c){c.classList.toggle('on',+c.getAttribute('data-n')===bundle)});
   if(!b){if(bar)bar.innerHTML='';return}
   var t=itemsTotal(),reached=t>=b.max*0.975-0.0001||(b.max-t)<minPrice()-0.0001&&t>=b.min,pct=Math.min(100,Math.round(t/b.max*100)),msg;
-  if(reached)msg='You’ve reached the Bundle '+b.n+' limit! Open your basket to check out.';
-  else if(t>=b.min)msg='Bundle '+b.n+' is ready to order. You can add up to '+money(b.max-t)+' more.';
-  else msg='Add '+money(b.min-t)+' more to complete Bundle '+b.n+' (minimum '+money(b.min)+').';
+  if(reached)msg='You’ve reached the '+b.name+' limit! Open your basket to check out.';
+  else if(t>=b.min)msg=''+b.name+' is ready to order. You can add up to '+money(b.max-t)+' more.';
+  else msg='Add '+money(b.min-t)+' more to complete '+b.name+' (minimum '+money(b.min)+').';
   if(!bar){bar=document.createElement('div');bar.id='bbar';bar.className='bbar';document.body.appendChild(bar)}
   var prev=document.getElementById('bmsg'),keep=prev&&prev.getAttribute('data-hold')?prev.textContent:'';
-  bar.innerHTML='<div class="bt"><b>Bundle '+b.n+'</b> · '+money(t)+' of '+money(b.max)+' limit<div class="bmeter"><i style="width:'+pct+'%"></i></div><div id="bmsg" role="status">'+msg+'</div></div><button type="button" id="bview">View basket</button><button type="button" class="ghost" id="bcancel">Cancel bundle</button>';
+  bar.innerHTML='<div class="bt"><b>'+b.name+'</b> · '+money(t)+' of '+money(b.max)+' limit<div class="bmeter"><i style="width:'+pct+'%"></i></div><div id="bmsg" role="status">'+msg+'</div></div><button type="button" id="bview">View basket</button><button type="button" class="ghost" id="bcancel">Cancel bundle</button>';
   document.getElementById('bview').onclick=function(){setDrawer(true)};
   document.getElementById('bcancel').onclick=function(){bundle=0;update()};
 }
 function renderBundles(){
   var el=document.getElementById('bgrid');el.innerHTML='';
   BUNDLES.forEach(function(b){var d=document.createElement('div');d.className='bcard';d.setAttribute('data-n',b.n);
-    d.innerHTML='<h3>Bundle '+b.n+'</h3><div class="bprice">'+money(b.min)+' – '+money(b.max)+'</div><p style="margin:0">Pick your own squishies worth '+money(b.min)+' to '+money(b.max)+'.</p><button type="button">Start Bundle '+b.n+'</button>';
+    d.innerHTML='<h3>'+b.name+'</h3><div class="bprice">'+money(b.min)+' – '+money(b.max)+'</div><p style="margin:0">Pick your own squishies worth '+money(b.min)+' to '+money(b.max)+'.</p><button type="button">Start '+b.name+'</button>';
     d.querySelector('button').onclick=function(){
       if(itemsTotal()>b.max+0.001){alert('Your basket is already over '+money(b.max)+'. Remove some items, or choose a bigger bundle.');return}
       bundle=b.n;update();document.getElementById('shop').scrollIntoView({behavior:'smooth'})};

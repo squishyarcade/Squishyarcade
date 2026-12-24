@@ -211,7 +211,8 @@ exports.handler = async (event) => {
   }
   if (!Object.keys(qty).length) return { statusCode: 400, headers, body: JSON.stringify({ error: 'Basket is empty' }) };
   // Bundles: items (not delivery) must fall inside the bundle's range
-  const BUNDLES = { 1: [2000, 3000], 2: [4000, 5000], 3: [7000, 8000] };
+  const BUNDLES = { 4: [1000, 1500], 1: [2000, 3000], 2: [4000, 5000], 3: [7000, 8000] };
+  const bundleName = (n) => (n === 4 ? 'Mini Bundle' : 'Bundle ' + n);
   const bundle = Number(data.bundle) || 0;
   if (bundle) {
     const range = BUNDLES[bundle];
@@ -236,7 +237,7 @@ exports.handler = async (event) => {
   p.append('metadata[fulfilment]', collect ? 'Click and collect Hartlepool' : 'UK delivery');
   p.append('phone_number_collection[enabled]', 'true');
   p.append('metadata[order_number]', orderNo);
-  if (bundle) p.append('metadata[bundle]', 'Bundle ' + bundle);
+  if (bundle) p.append('metadata[bundle]', bundleName(bundle));
   const summary = [];
   Object.keys(qty).forEach((id, i) => {
     const c = CATALOG[id];
@@ -250,7 +251,7 @@ exports.handler = async (event) => {
   p.append('payment_intent_data[description]', 'Squishy Arcade order ' + orderNo);
   p.append('payment_intent_data[metadata][order_number]', orderNo);
   p.append('payment_intent_data[metadata][fulfilment]', collect ? 'Click and collect Hartlepool' : 'UK delivery');
-  if (bundle) p.append('payment_intent_data[metadata][bundle]', 'Bundle ' + bundle);
+  if (bundle) p.append('payment_intent_data[metadata][bundle]', bundleName(bundle));
   p.append('payment_intent_data[metadata][items]', summary.join(', ').slice(0, 500));
 
   const res = await fetch('https://api.stripe.com/v1/checkout/sessions', {
